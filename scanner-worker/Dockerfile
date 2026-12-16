@@ -9,6 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # git clones the target repository; curl is only needed to fetch Trivy and is removed afterwards.
 COPY scripts/install-trivy.sh /tmp/install-trivy.sh
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends git ca-certificates curl \
     && sh /tmp/install-trivy.sh /usr/local/bin \
     && apt-get purge -y --auto-remove curl \
@@ -18,7 +19,10 @@ WORKDIR /app
 
 COPY shared/ shared/
 COPY scanner-worker/ scanner-worker/
-RUN pip install ./shared ./scanner-worker
+RUN pip install --target /tmp/build-tools uv==0.13.16 \
+    && /tmp/build-tools/bin/uv pip install --system --no-cache \
+        --override scanner-worker/overrides.txt ./shared ./scanner-worker \
+    && rm -rf /tmp/build-tools
 
 # Semgrep keeps settings under $HOME; Trivy keeps its vulnerability DB in a cache volume.
 RUN useradd --system --uid 10001 --create-home --home-dir /home/scanner scanner \
@@ -27,6 +31,9 @@ RUN useradd --system --uid 10001 --create-home --home-dir /home/scanner scanner 
 ENV HOME=/home/scanner \
     TRIVY_CACHE_DIR=/var/cache/trivy
 USER 10001
+
+# Exercise the same entry points that the worker runs, under its runtime UID.
+RUN semgrep scan --version && trivy --version
 
 HEALTHCHECK NONE
 CMD ["python", "-m", "worker.main"]
