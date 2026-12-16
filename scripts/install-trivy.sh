@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install a pinned Trivy release after verifying its published SHA-256.
-# Single source of truth for the Trivy version used by the worker image and by CI.
+# CI uses the published binary. The worker rebuilds the release with patched Go dependencies.
 set -eu
 
 TRIVY_VERSION="0.77.0"
