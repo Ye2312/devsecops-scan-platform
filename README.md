@@ -137,9 +137,11 @@ All results are also uploaded as SARIF to GitHub code scanning, and the security
 reruns weekly, because new CVEs appear without code changes. `tests/fixtures/vulnerable-app` is
 intentionally vulnerable and excluded from the gate.
 
-- Third-party actions are pinned to commit SHAs. Trivy is installed at a pinned version with
-  its SHA-256 verified (`scripts/install-trivy.sh`), and Semgrep is pinned, so scan results
-  are reproducible. Dependabot proposes updates for actions, base images and Python packages.
+- Third-party actions are pinned to commit SHAs. CI verifies the SHA-256 of the Trivy release
+  in `scripts/install-trivy.sh`. The worker builds that release from verified source with a
+  patched Go toolchain and x/net. Only the binary is copied into the runtime image.
+- Semgrep pins an older MCP dependency. The worker uses `scanner-worker/overrides.txt` to
+  select the patched 1.x version. Remove the override when upgrading to a compatible release.
 - Accepted risks live in [`.trivyignore.yaml`](.trivyignore.yaml), each with a reason and an
   expiry date. Once an entry expires, the finding fails the gate again.
 

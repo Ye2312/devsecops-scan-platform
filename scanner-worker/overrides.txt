@@ -1,0 +1,2 @@
+# Semgrep 1.179.0 pins MCP 1.29.0. Remove once its pin includes the security fix.
+mcp==1.30.0
